@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>การขึ้นและตกของดวงอาทิตย์</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff4d6;--card:#fff;--tx:#2b2250;--bd:#ffd48a;--pri:#ff7a1a;--sec:#3b82f6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1840;--card:#2a2660;--tx:#fff6e0;--bd:#4a4590}}
+:root[data-theme="dark"]{--bg:#1b1840;--card:#2a2660;--tx:#fff6e0;--bd:#4a4590}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:20px/1.6 Sarabun,"Noto Sans Thai",Tahoma,sans-serif}
+#wrap{max-width:1200px;margin:0 auto;padding:12px 16px 28px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+header b{font-size:24px}
+.menu{display:flex;flex-wrap:wrap;gap:8px}
+.btn,.opt,.m{font:700 20px Sarabun,"Noto Sans Thai",sans-serif;min-height:52px;padding:8px 20px;border-radius:26px;border:3px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+.btn{background:var(--pri);border-color:var(--pri);color:#fff;margin:4px 4px 4px 0}
+.btn.alt{background:var(--sec);border-color:var(--sec)}
+.btn:disabled{opacity:.4;cursor:default}
+.m.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.btn.big{font-size:28px;padding:12px 36px;min-height:68px}
+.card{background:var(--card);border-radius:24px;padding:20px;border:3px solid var(--bd);margin-bottom:14px}
+h1{font-size:clamp(32px,6vw,58px);line-height:1.2;margin:12px 0 4px}
+h2{font-size:clamp(24px,3.5vw,36px);margin:0 0 10px}
+.big{font-size:24px}
+canvas{width:100%;display:block;border-radius:20px;aspect-ratio:16/9;background:#69a8e8}
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:20px;align-items:center}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.three canvas{aspect-ratio:4/3}
+.clock{font-size:clamp(32px,5vw,52px);font-weight:800;color:var(--pri)}
+input[type=range]{width:100%;height:36px;accent-color:#ff7a1a}
+.expl{min-height:90px;font-size:24px;background:rgba(255,160,40,.15);border-radius:16px;padding:12px 16px;margin:10px 0}
+.note{background:rgba(59,130,246,.15);border-radius:16px;padding:10px 16px;margin-top:10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.opt{text-align:left;font-size:22px}
+.opt.bad{background:#fecdd3;border-color:#e11d48;color:#7f1d1d}
+.opt.good{background:#bbf7d0;border-color:#16a34a;color:#14532d}
+.fb{font-size:24px;min-height:70px}.ok{color:#16a34a}.no{color:#e11d48}
+.score{font-size:48px}
+#nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dots{display:flex;gap:6px}.dots i{width:14px;height:14px;border-radius:50%;background:var(--bd)}.dots i.on{background:var(--pri)}
+@media(max-width:760px){.two,.opts{grid-template-columns:1fr}body{font-size:18px}}
+</style></head><body><div id="wrap">
+<header><b>☀️ การขึ้นและตกของดวงอาทิตย์</b><div class="menu" id="menu"></div></header>
+<div id="app"></div><div id="nav"></div></div>
+<script>
+const $=s=>document.querySelector(s),lerp=(a,b,k)=>a+(b-a)*k,hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const fmt=t=>{let h=Math.floor(t),m=Math.floor((t-h)*60);return String(h).padStart(2,'0')+'.'+String(m).padStart(2,'0')};
+const KF=[[6,'#2b1b5a','#ff8a4c'],[7,'#6a7fd0','#ffc08a'],[8.5,'#4a90e2','#a5d4f7'],[12,'#1e7fe0','#7cc4f7'],[15.5,'#3f8fe0','#a8d6f5'],[17.2,'#7a63d0','#ffa05a'],[18,'#3a1c5c','#ff5a36']];
+function sky(t){let i=0;while(i<KF.length-2&&t>KF[i+1][0])i++;const a=KF[i],b=KF[i+1],k=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0])));
+const m=(x,y)=>'rgb('+hex(x).map((v,j)=>Math.round(lerp(v,hex(y)[j],k))).join()+')';return[m(a[1],b[1]),m(a[2],b[2])]}
+function lab(g,x,y,txt,on,now,fs){g.save();g.translate(x,y);const k=on?1+.07*Math.sin(now*7):1;g.scale(k,k);g.font='700 '+fs+'px Sarabun,sans-serif';const w=g.measureText(txt).width+fs;g.fillStyle=on?'#ff7a1a':'rgba(255,255,255,.88)';g.beginPath();g.roundRect(-w/2,-fs*.8,w,fs*1.6,fs*.5);g.fill();g.fillStyle=on?'#fff':'#2b2250';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,0,0);g.restore()}
+function drawScene(c,t,hl){
+const W=c.width,H=c.height,g=c.getContext('2d'),hz=H*.6,f=(t-6)/12,el=Math.sin(f*Math.PI),now=performance.now()/1000,wm=1-Math.min(1,el*2.5);
+const[top,bot]=sky(t);let gr=g.createLinearGradient(0,0,0,hz);gr.addColorStop(0,top);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,0,W,H);
+const sa=Math.max(0,1-el*4)*.8;if(sa>0){g.fillStyle='rgba(255,255,255,'+sa+')';for(let i=0;i<40;i++)g.fillRect((i*137%100)/100*W,((i*61)%55)/100*hz,2,2)}
+const R=H*.07,sx=W*(.08+.84*f),sy=hz-el*hz*.8;
+let rg=g.createRadialGradient(sx,sy,R*.5,sx,sy,R*(4+wm*2));rg.addColorStop(0,'rgba(255,'+(220-80*wm|0)+',120,.65)');rg.addColorStop(1,'rgba(255,200,100,0)');g.fillStyle=rg;g.fillRect(0,0,W,hz);
+g.save();g.translate(sx,sy);g.rotate(now*.3);g.strokeStyle='rgba(255,235,140,.55)';g.lineWidth=R*.14;g.lineCap='round';for(let i=0;i<12;i++){g.rotate(Math.PI/6);g.beginPath();g.moveTo(R*1.35,0);g.lineTo(R*(1.75+.2*Math.sin(now*3+i)),0);g.stroke()}g.restore();
+rg=g.createRadialGradient(sx-R*.3,sy-R*.3,R*.1,sx,sy,R);rg.addColorStop(0,'#fffbe0');rg.addColorStop(1,'rgb(255,'+Math.round(235-120*wm)+','+Math.round(150-100*wm)+')');g.fillStyle=rg;g.beginPath();g.arc(sx,sy,R,0,7);g.fill();
+g.fillStyle='rgba(255,255,255,.75)';for(let i=0;i<3;i++){const x=((now*(6+i*3)+i*W/3)%(W+300))-150,y=hz*(.14+.16*i),s=H*.04;[[0,0,2.2],[1.4,.3,1.6],[-1.4,.3,1.5]].forEach(p=>{g.beginPath();g.ellipse(x+p[0]*s,y+p[1]*s,s*p[2],s,0,0,7);g.fill()})}
+if(el>.2){g.strokeStyle='rgba(40,30,60,.7)';g.lineWidth=Math.max(2,H*.005);g.lineCap='round';for(let i=0;i<4;i++){const bx=((now*30+i*W/4)%(W+100))-50,by=hz*(.22+.09*i)+Math.sin(now*2+i)*6,w=H*.018,fl=Math.sin(now*10+i*2)*H*.012;g.beginPath();g.moveTo(bx-w,by-fl);g.quadraticCurveTo(bx-w*.4,by+fl*.3,bx,by);g.quadraticCurveTo(bx+w*.4,by+fl*.3,bx+w,by-fl);g.stroke()}}
+const tri=(px,py,hw,col)=>{g.fillStyle=col;g.beginPath();g.moveTo((px-hw)*W,hz+2);g.lineTo(px*W,py*H);g.lineTo((px+hw)*W,hz+2);g.fill();g.fillStyle='rgba(0,0,50,.25)';g.beginPath();if(f<.5){g.moveTo(px*W,py*H);g.lineTo(px*W,hz+2);g.lineTo((px+hw)*W,hz+2)}else{g.moveTo(px*W,py*H);g.lineTo(px*W,hz+2);g.lineTo((px-hw)*W,hz+2)}g.fill()};
+[[.18,.30,.22],[.5,.22,.28],[.82,.33,.2]].forEach(m=>{tri(m[0],m[1],m[2],'#7b8fb5');const u=.2,dy=m[1]*H+(hz-m[1]*H)*u;g.fillStyle='rgba(255,255,255,.92)';g.beginPath();g.moveTo(m[0]*W,m[1]*H);g.lineTo((m[0]-m[2]*u)*W,dy);g.lineTo((m[0]-m[2]*u*.4)*W,dy-H*.012);g.lineTo(m[0]*W,dy+H*.01);g.lineTo((m[0]+m[2]*u*.4)*W,dy-H*.012);g.lineTo((m[0]+m[2]*u)*W,dy);g.fill()});
+[[.05,.44,.2],[.35,.4,.18],[.68,.42,.22],[.95,.38,.18]].forEach(m=>tri(m[0],m[1],m[2],'#4f7a5a'));
+g.fillStyle='#6fb34a';[[.3],[.75]].forEach(e=>{g.beginPath();g.ellipse(W*e[0],hz+H*.02,W*.35,H*.06,0,0,7);g.fill()});
+gr=g.createLinearGradient(0,hz,0,H);gr.addColorStop(0,'#9be060');gr.addColorStop(1,'#3f8f2b');g.fillStyle=gr;g.fillRect(0,hz+H*.02,W,H);g.strokeStyle='rgba(30,110,20,.55)';g.lineWidth=2;g.lineCap='round';for(let i=0;i<70;i++){const gx=(i*97%100)/100*W,gy=hz+H*.05+((i*53)%100)/100*(H-hz-H*.07),gh=H*(.012+.012*(gy-hz)/(H-hz));g.beginPath();g.moveTo(gx,gy);g.lineTo(gx+Math.sin(now*2+i)*3,gy-gh);g.moveTo(gx+4,gy);g.lineTo(gx+4+Math.sin(now*2+i+1)*3,gy-gh*.8);g.stroke()}
+const k=Math.min(3,.35/Math.max(el,.12)),sh=(1-2*f)*k,sa2=.3*Math.min(1,el*4+.15);
+const shadow=(bx,by,w,h)=>{g.fillStyle='rgba(0,20,0,'+sa2+')';g.beginPath();g.moveTo(bx-w,by);g.lineTo(bx+w,by);g.lineTo(bx+w+sh*h,by+h*.08);g.lineTo(bx-w+sh*h,by+h*.08);g.fill()};
+const obj=[[.1,.3,'t'],[.28,.8,'t'],[.88,.3,'t'],[.8,.9,'t'],[.4,.2,'t'],[.62,.42,'h']].sort((a,b)=>a[1]-b[1]);
+obj.forEach(o=>{const bx=o[0]*W,by=hz+H*.06+(H-hz-H*.1)*o[1],h=H*(.14+.26*o[1]);
+if(o[2]=='t'){shadow(bx,by,h*.12,h*.8);g.fillStyle='#7a4a24';g.fillRect(bx-h*.04,by-h*.35,h*.08,h*.35);
+const cg=g.createRadialGradient(bx+(f-.5)*h*.3,by-h*.8,h*.03,bx,by-h*.62,h*.4);cg.addColorStop(0,'#8fe060');cg.addColorStop(1,'#2f8a34');g.fillStyle=cg;[[0,.65,.28],[-.16,.5,.2],[.16,.5,.2],[0,.85,.18]].forEach(p=>{g.beginPath();g.arc(bx+p[0]*h,by-p[1]*h,p[2]*h,0,7);g.fill()})}
+else{const hw=h*.5;shadow(bx,by,hw,h*.9);g.fillStyle='#ffe0b0';g.fillRect(bx-hw,by-h*.55,hw*2,h*.55);g.fillStyle='rgba(0,0,50,.15)';g.fillRect(f<.5?bx:bx-hw,by-h*.55,hw,h*.55);
+g.fillStyle='#d8523a';g.beginPath();g.moveTo(bx-hw*1.25,by-h*.55);g.lineTo(bx+hw*1.25,by-h*.55);g.lineTo(bx,by-h);g.fill();
+g.fillStyle='#7a4a24';g.fillRect(bx-hw*.18,by-h*.32,hw*.36,h*.32);g.fillStyle=el<.35?'#ffd966':'#9fd6ff';g.fillRect(bx-hw*.78,by-h*.45,hw*.4,hw*.4);g.fillRect(bx+hw*.38,by-h*.45,hw*.4,hw*.4)}});
+{const lg=g.createLinearGradient(sx,0,sx+(f<.5?1:-1)*W*.7,0);lg.addColorStop(0,'rgba(255,170,60,'+.38*wm+')');lg.addColorStop(1,'rgba(255,170,60,0)');g.fillStyle=lg;g.fillRect(0,hz-H*.2,W,H)}
+g.fillStyle='rgba(255,120,40,'+.22*wm+')';g.fillRect(0,0,W,H);g.fillStyle='rgba(20,10,60,'+.35*(1-Math.min(1,el*3))+')';g.fillRect(0,0,W,H);
+if(hl){g.fillStyle='rgba(255,255,100,'+(.12+.08*Math.sin(now*6))+')';g.fillRect(hl=='E'?0:W*.7,0,W*.3,hz)}
+const fs=H*.05;lab(g,W*.13,hz+H*.07,'ทิศตะวันออก',hl=='E',now,fs);lab(g,W*.87,hz+H*.07,'ทิศตะวันตก',hl=='W',now,fs)}
+function drawEarth(c){const W=c.width,H=c.height,g=c.getContext('2d'),now=performance.now()/1000,te=6+((now/2)%12),th=(te-12)/6*Math.PI/2,cx=W*.32,cy=H*.5,r=H*.32,sx=W*.9;
+g.fillStyle='#0b1038';g.fillRect(0,0,W,H);g.fillStyle='#fff';for(let i=0;i<50;i++)g.fillRect((i*89%100)/100*W,(i*47%100)/100*H,2,2);
+let rg=g.createRadialGradient(sx,cy,H*.03,sx,cy,H*.3);rg.addColorStop(0,'rgba(255,220,80,.9)');rg.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=rg;g.fillRect(W*.6,0,W*.4,H);g.fillStyle='#ffd23f';g.beginPath();g.arc(sx,cy,H*.09,0,7);g.fill();
+g.strokeStyle='rgba(255,220,90,.55)';g.lineWidth=4;[-.6,-.3,0,.3,.6].forEach(k=>{g.beginPath();g.moveTo(sx-H*.13,cy+k*r);g.lineTo(cx+r*1.3,cy+k*r);g.stroke()});
+g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.clip();g.fillStyle='#2a77d4';g.fillRect(cx-r,cy-r,2*r,2*r);g.fillStyle='#4caf50';[20,110,200,290].forEach(a=>{const ar=a*Math.PI/180+th;g.beginPath();g.ellipse(cx+r*.62*Math.cos(ar),cy-r*.62*Math.sin(ar),r*.26,r*.18,-ar,0,7);g.fill()});
+g.fillStyle='rgba(5,8,40,.62)';g.fillRect(cx-r,cy-r,r,2*r);g.restore();g.strokeStyle='#9cc7ff';g.lineWidth=3;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();
+const mx=cx+r*Math.cos(th),my=cy-r*Math.sin(th);g.fillStyle='#ff4d6d';g.strokeStyle='#fff';g.beginPath();g.arc(mx,my,H*.03,0,7);g.fill();g.stroke();
+g.fillStyle='#fff';g.textAlign='center';g.font='700 '+H*.06+'px Sarabun,sans-serif';g.fillText('เรา',cx+(r+H*.09)*Math.cos(th),cy-(r+H*.09)*Math.sin(th)+H*.02);
+g.fillText('เวลา '+fmt(te)+' น.',cx,H*.1);g.font='700 '+H*.05+'px Sarabun,sans-serif';g.fillText('ดวงอาทิตย์',sx,cy+H*.17);g.fillText('กลางคืน',cx-r*.5,cy+H*.02);g.fillText('กลางวัน',cx+r*.5,cy+H*.02);
+g.fillText(te<7.5?'เรากำลังหมุนเข้าสู่ด้านกลางวัน = พระอาทิตย์ขึ้น':te<16.5?'เรากำลังหันหน้าเข้าหาดวงอาทิตย์':'เรากำลังหมุนออกจากแสง = พระอาทิตย์ตก',W*.45,H*.95)}
+// ---------- state
+let pg=0,t=6,playing=false,hl=null,custom=null,last=0,qi=0,score=0,tried=[],done=false,fb='';
+const TP=[
+{h:'ดวงอาทิตย์ขึ้นทางทิศตะวันออก',p:'ตอนเช้า เราจะเห็นดวงอาทิตย์โผล่ขึ้นมาจากขอบฟ้าทางทิศตะวันออก',t:6.4,hl:'E'},
+{h:'ดวงอาทิตย์ตกทางทิศตะวันตก',p:'ตอนเย็น ดวงอาทิตย์จะค่อย ๆ ลับขอบฟ้าทางทิศตะวันตก',t:17.6,hl:'W'},
+{h:'กลางวันเห็นดวงอาทิตย์อยู่บนท้องฟ้า',p:'ตอนเที่ยง ดวงอาทิตย์อยู่สูงบนท้องฟ้า เงาของต้นไม้จะสั้นที่สุด',t:12},
+{h:'ตำแหน่งของดวงอาทิตย์เปลี่ยนไปตามเวลา',p:'เช้าอยู่ต่ำทางตะวันออก เที่ยงอยู่สูงที่สุด เย็นอยู่ต่ำทางตะวันตก เงาของต้นไม้ก็เปลี่ยนไปด้วย',triple:[[8,'🕗 08.00 น.'],[12,'🕛 12.00 น.'],[16,'🕓 16.00 น.']]},
+{h:'ทำไมเราเห็นดวงอาทิตย์เคลื่อนที่?',p:'เพราะโลกหมุนรอบตัวเองตลอดเวลา เหมือนเรานั่งบนเก้าอี้หมุนแล้วเห็นห้องเคลื่อนที่ ดวงอาทิตย์ไม่ได้โคจรรอบโลกนะ',earth:1}];
+const Q=[['ดวงอาทิตย์ขึ้นทางทิศใด?',['ทิศเหนือ','ทิศใต้','ทิศตะวันออก','ทิศตะวันตก'],2,'ดวงอาทิตย์ขึ้นทางทิศตะวันออกเสมอ'],
+['ดวงอาทิตย์ตกทางทิศใด?',['ทิศตะวันตก','ทิศตะวันออก','ทิศเหนือ','ทิศใต้'],0,'ดวงอาทิตย์ตกทางทิศตะวันตก'],
+['ในเวลาเที่ยงวัน ดวงอาทิตย์อยู่บริเวณใดของท้องฟ้า?',['ขอบฟ้าทางตะวันออก','ขอบฟ้าทางตะวันตก','อยู่ใต้พื้นดิน','อยู่สูงบนท้องฟ้า'],3,'ตอนเที่ยงดวงอาทิตย์อยู่สูงบนท้องฟ้า เงาจึงสั้นที่สุด'],
+['เพราะเหตุใดเราจึงเห็นดวงอาทิตย์เคลื่อนที่บนท้องฟ้า?',['ดวงอาทิตย์โคจรรอบโลก','โลกหมุนรอบตัวเอง','เมฆพัดดวงอาทิตย์ไป','ดวงอาทิตย์เดินไปมา'],1,'โลกหมุนรอบตัวเอง เราจึงเห็นดวงอาทิตย์เหมือนเคลื่อนที่'],
+['ถ้าเห็นดวงอาทิตย์กำลังลับขอบฟ้าทางทิศตะวันตก เป็นช่วงเวลาใด?',['ช่วงเช้า','ช่วงเที่ยง','ช่วงเย็น','ช่วงเที่ยงคืน'],2,'ดวงอาทิตย์ตกตอนเย็น ท้องฟ้าจะเป็นสีส้ม แดง ม่วง']];
+const PH=t=>t<7?['🌅 พระอาทิตย์ขึ้น','ดวงอาทิตย์ค่อย ๆ โผล่ที่ขอบฟ้าทางทิศตะวันออก ท้องฟ้าเปลี่ยนจากสีเข้มเป็นสีส้มและชมพู']:t<10.5?['🌤️ ช่วงสาย','ดวงอาทิตย์ลอยสูงขึ้นเรื่อย ๆ ท้องฟ้าสีฟ้าสดใส เงาของต้นไม้สั้นลง']:t<13.5?['☀️ เที่ยงวัน','ดวงอาทิตย์อยู่สูงบนท้องฟ้า เงาของต้นไม้สั้นที่สุด']:t<16.5?['🌤️ ช่วงบ่าย','ดวงอาทิตย์เคลื่อนต่ำลงไปทางทิศตะวันตก เงาเริ่มยาวขึ้นไปอีกด้านหนึ่ง']:['🌇 พระอาทิตย์ตก','ดวงอาทิตย์ค่อย ๆ ลับขอบฟ้าทางทิศตะวันตก ท้องฟ้าเป็นสีส้ม แดง ม่วง แสงน้อยลง'];
+function speak(s){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='th-TH';u.rate=.85;speechSynthesis.speak(u)}
+const stopSpeak=()=>window.speechSynthesis&&speechSynthesis.cancel();
+const sp=i=>speak(TP[i].h+'. '+TP[i].p);
+function go(p){pg=Math.max(0,Math.min(7,p));render();scrollTo(0,0)}
+function setT(v,msg){t=v;playing=false;custom=msg;}
+function play(){custom=null;if(t>=18)t=6;playing=true}
+function replay(){t=6;custom=null;playing=true}
+function dir(d){if(hl==d){hl=null;custom=null}else{hl=d;custom=d=='E'?'ทิศตะวันออก คือทิศที่ดวงอาทิตย์ขึ้น อยู่ทางซ้ายมือของภาพ 🌅':'ทิศตะวันตก คือทิศที่ดวงอาทิตย์ตก อยู่ทางขวามือของภาพ 🌇'}}
+function ui(){const ph=PH(t);$('#clock').textContent='🕒 '+fmt(t)+' น.';$('#ph').textContent=ph[0];$('#expl').textContent=custom||ph[1];$('#sl').value=t}
+function frame(ts){const dt=Math.min(.1,(ts-last)/1000||0);last=ts;if(playing){t+=dt*.5;if(t>=18){t=18;playing=false}}
+document.querySelectorAll('canvas').forEach(c=>{const r=c.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d);if(!w)return;if(c.width!==w||c.height!==Math.round(r.height*d)){c.width=w;c.height=Math.round(r.height*d)}
+const k=c.dataset.k;if(k=='sim')drawScene(c,t,hl);else if(k=='sc')drawScene(c,c.dataset.loop?6+((performance.now()/2500)%12):+c.dataset.t,c.dataset.hl||null);else drawEarth(c)});
+if($('#clock'))ui();requestAnimationFrame(frame)}
+function pick(i){const q=Q[qi];if(i==q[2]){done=true;if(!tried.length)score++;fb='<b class=ok>'+['เก่งมากเลย! 🎉','ยอดเยี่ยม! ⭐','ถูกต้อง! สุดยอด 🌟'][Math.floor(Math.random()*3)]+'</b> '+q[3];speak('เก่งมากเลย '+q[3])}else{tried.push(i);fb='<b class=no>ลองอีกครั้งนะ 💪</b> ลองคิดดูใหม่อีกที';speak('ลองอีกครั้งนะ')}render()}
+function nq(){qi++;tried=[];done=false;fb='';render()}
+function qr(){qi=0;score=0;tried=[];done=false;fb='';render()}
+function quiz(){if(qi>=5){const m=score==5?'สุดยอด! เธอเป็นนักสังเกตดวงอาทิตย์ตัวจริง 🏆':score>=3?'เก่งมากเลย! ทบทวนอีกนิดจะได้เต็ม 👍':'ไม่เป็นไรนะ กลับไปเรียนอีกครั้งแล้วลองใหม่ 💪';
+return `<div class=card style="text-align:center"><h2>จบเกมแล้ว!</h2><div class=score>${'⭐'.repeat(score)+'☆'.repeat(5-score)}</div><p class=big>ได้ ${score} จาก 5 คะแนน</p><p class=big>${m}</p><button class=btn onclick="qr()">🔁 เล่นอีกครั้ง</button><button class="btn alt" onclick="go(1)">📖 กลับไปเรียน</button></div>`}
+const q=Q[qi];return `<div class=card><div>ข้อ ${qi+1} จาก 5 · คะแนน ⭐ ${score}</div><h2>${q[0]}</h2><div class=opts>${q[1].map((o,i)=>`<button class="opt${tried.includes(i)?' bad':''}${done&&i==q[2]?' good':''}" ${tried.includes(i)||done?'disabled':''} onclick="pick(${i})">${'กขคง'[i]}. ${o}</button>`).join('')}</div><div class=fb>${fb}</div>${done?`<button class=btn onclick="nq()">${qi==4?'ดูคะแนน 🏁':'ข้อต่อไป ➡'}</button>`:''}</div>`}
+function render(){stopSpeak();let h='';
+if(pg==0)h=`<div class=card><canvas data-k=sc data-loop=1></canvas><div style="text-align:center"><h1>การขึ้นและตกของดวงอาทิตย์</h1><p class=big>วิทยาศาสตร์ ชั้นประถมศึกษาปีที่ 3</p><button class="btn big" onclick="go(1)">🌟 เริ่มเรียนรู้</button></div></div>`;
+else if(pg<=5){const T=TP[pg-1];const vis=T.earth?'<canvas data-k=em></canvas>':T.triple?'<div class=three>'+T.triple.map(x=>`<div><canvas data-k=sc data-t="${x[0]}"></canvas><b>${x[1]}</b></div>`).join('')+'</div>':`<canvas data-k=sc data-t="${T.t}" ${T.hl?'data-hl='+T.hl:''}></canvas>`;
+h=`<div class=card><h2>ตอนที่ ${pg}: ${T.h}</h2><div class=two><div>${vis}</div><div><p class=big>${T.p}</p><button class="btn alt" onclick="sp(${pg-1})">🔊 ฟังเสียง</button></div></div></div>`}
+else if(pg==6)h=`<div class=card><h2>🔬 ทดลองปรับเวลา</h2><canvas data-k=sim></canvas><div class=two style="margin-top:10px"><div><span class=clock id=clock></span> <b id=ph style="font-size:26px"></b></div><div><input type=range id=sl min=6 max=18 step=.01 aria-label="เวลา" oninput="t=+this.value;playing=false;custom=null"></div></div>
+<div class=expl id=expl></div><div><button class=btn onclick="play()">▶️ เริ่มการจำลอง</button><button class=btn onclick="playing=false">⏸️ หยุดชั่วคราว</button><button class=btn onclick="replay()">🔁 เล่นซ้ำ</button>
+<button class="btn alt" onclick="setT(6,'พระอาทิตย์ขึ้น! เวลา 06.00 น. ดวงอาทิตย์เริ่มโผล่ที่ขอบฟ้าทางทิศตะวันออก ท้องฟ้าสีส้มและชมพู')">🌅 พระอาทิตย์ขึ้น</button><button class="btn alt" onclick="setT(12,'เวลา 12.00 น. ดวงอาทิตย์อยู่สูงบนท้องฟ้า ท้องฟ้าสีฟ้าสดใส เงาของต้นไม้สั้นที่สุด')">☀️ ดวงอาทิตย์กลางวัน</button><button class="btn alt" onclick="setT(18,'พระอาทิตย์ตก! เวลา 18.00 น. ดวงอาทิตย์ลับขอบฟ้าทางทิศตะวันตก ท้องฟ้าสีส้ม แดง ม่วง')">🌇 พระอาทิตย์ตก</button>
+<button class="btn" style="background:#16a34a;border-color:#16a34a" onclick="dir('E')">🧭 ทิศตะวันออก</button><button class="btn" style="background:#16a34a;border-color:#16a34a" onclick="dir('W')">🧭 ทิศตะวันตก</button><button class="btn alt" onclick="speak($('#expl').textContent)">🔊 ฟังเสียง</button></div>
+<div class=note>🌍 ดวงอาทิตย์ไม่ได้เดินทางรอบโลก แต่โลกหมุนรอบตัวเอง เราจึงเห็นดวงอาทิตย์เหมือนเคลื่อนจากตะวันออกไปตะวันตก</div></div>`;
+else h=quiz();
+$('#app').innerHTML=h;
+const grp=pg==0?0:pg<6?1:pg==6?2:3;$('#menu').innerHTML=[['🏠 หน้าแรก',0],['📖 เนื้อหา',1],['🔬 ทดลอง',6],['🎮 เกม',7]].map((m,i)=>`<button class="m${i==grp?' on':''}" onclick="go(${m[1]})">${m[0]}</button>`).join('');
+$('#nav').innerHTML=`<button class="btn alt" ${pg==0?'disabled':''} onclick="go(pg-1)">⬅ ย้อนกลับ</button><div class=dots>${[0,1,2,3,4,5,6,7].map(i=>`<i class="${i==pg?'on':''}"></i>`).join('')}</div><button class="btn alt" ${pg==7?'disabled':''} onclick="go(pg+1)">ถัดไป ➡</button>`}
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(e.key=='ArrowRight')go(pg+1);if(e.key=='ArrowLeft')go(pg-1)});
+render();requestAnimationFrame(frame);
+</script></body></html>
